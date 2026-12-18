@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>स्मार्ट बिझनेस अकाउंटिंग आणि बिलिंग सॉफ्टवेअर</title>
+    <style>
+        :root {
+            --primary: #1e3a8a;
+            --secondary: #2563eb;
+            --bg: #f3f4f6;
+            --white: #ffffff;
+            --text: #1f2937;
+            --border: #d1d5db;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background-color: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+        
+        /* Sidebar */
+        .sidebar { width: 250px; background-color: var(--primary); color: var(--white); padding: 20px; display: flex; flex-direction: column; }
+        .sidebar h2 { font-size: 1.2rem; margin-bottom: 20px; text-align: center; border-bottom: 1px solid #3b82f6; padding-bottom: 10px; }
+        .nav-btn { background: none; border: none; color: var(--white); padding: 12px 15px; text-align: left; font-size: 1rem; cursor: pointer; border-radius: 6px; margin-bottom: 5px; transition: 0.2s; }
+        .nav-btn:hover, .nav-btn.active { background-color: var(--secondary); font-weight: bold; }
+        
+        /* Main Content */
+        .main { flex: 1; padding: 25px; overflow-y: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: var(--white); padding: 15px 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .header select { padding: 8px 12px; border-radius: 5px; border: 1px solid var(--border); font-size: 0.95rem; font-weight: bold; color: var(--primary); }
+        
+        /* Cards & Sections */
+        .section { display: none; background: var(--white); padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .section.active { display: block; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: #eff6ff; border-left: 4px solid var(--secondary); padding: 15px; border-radius: 6px; }
+        .stat-card h3 { margin: 0; font-size: 0.9rem; color: #4b5563; }
+        .stat-card p { margin: 8px 0 0; font-size: 1.5rem; font-weight: bold; color: var(--primary); }
+        
+        /* Forms & Tables */
+        .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        input, select { padding: 10px; border: 1px solid var(--border); border-radius: 5px; flex: 1; min-width: 150px; }
+        button.btn { background-color: var(--secondary); color: var(--white); border: none; padding: 10px 18px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        button.btn:hover { background-color: #1d4ed8; }
+        button.btn-print { background-color: #059669; }
+        button.btn-print:hover { background-color: #047857; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid var(--border); padding: 10px; text-align: left; }
+        th { background-color: #f9fafb; font-weight: 600; }
+        
+        /* Print Styling */
+        @media print {
+            body * { visibility: hidden; }
+            #printable-bill, #printable-bill * { visibility: visible; }
+            #printable-bill { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- डावीकडील मेनू -->
+    <div class="sidebar no-print">
+        <h2>व्यापार हिशोब Pro</h2>
+        <button class="nav-btn active" onclick="showSection('dashboard', this)">📊 डॅशबोर्ड (Dashboard)</button>
+        <button class="nav-btn" onclick="showSection('billing', this)">🧾 नवीन बिल (GST Billing)</button>
+        <button class="nav-btn" onclick="showSection('items', this)">📦 वस्तू व स्टॉक (Inventory)</button>
+        <button class="nav-btn" onclick="showSection('parties', this)">👥 ग्राहक सूची (Customers)</button>
+        <button class="nav-btn" onclick="showSection('daybook', this)">📒 रोजनिशी / जमा-खर्च</button>
+    </div>
+
+    <!-- मुख्य भाग -->
+    <div class="main">
+        <!-- वरचा बार: दुकानाचा प्रकार निवडण्यासाठी -->
+        <div class="header no-print">
+            <div>
+                <strong id="shopTitle">माझे दुकान (सामान्य / किरकोळ)</strong>
+            </div>
+            <div>
+                <label for="businessType">व्यवसायाचा प्रकार निवडा: </label>
+                <select id="businessType" onchange="changeBusinessType()">
+                    <option value="सामान्य / किरकोळ दुकान">किरकोळ / जनरल स्टोअर</option>
+                    <option value="मेडिकल स्टोअर (Pharmacy)">मेडिकल दुकान (Batch/Expiry)</option>
+                    <option value="हॉटेल व रेस्टॉरंट">हॉटेल / रेस्टॉरंट (Table/KOT)</option>
+                    <option value="कपड्यांचे दुकान / मॉल">कपड्यांचे दुकान / मॉल (Size/Color)</option>
+                    <option value="पेट्रोल पंप">पेट्रोल पंप (Nozzle/Vehicle)</option>
+                    <option value="इलेक्ट्रॉनिक व फर्निचर">इलेक्ट्रॉनिक व फर्निचर (Serial/Warranty)</option>
+                    <option value="ठोक व्यापारी (Wholesale)">ठोक व्यापारी (Wholesale)</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- १. डॅशबोर्ड -->
+        <div id="dashboard" class="section active">
+            <h2>आजचा व्यवसाय आढावा</h2>
+            <div class="grid-3">
+                <div class="stat-card">
+                    <h3>आजची एकूण विक्री (Sales)</h3>
+                    <p id="dash-sales">₹ 0.00</p>
+                </div>
+                <div class="stat-card">
+                    <h3>आजचा एकूण खर्च (Expense)</h3>
+                    <p id="dash-expense">₹ 0.00</p>
+                </div>
+                <div class="stat-card">
+                    <h3>निव्वळ शिल्लक (Net Balance)</h3>
+                    <p id="dash-balance">₹ 0.00</p>
+                </div>
+            </div>
+            <p><strong>सूचना:</strong> वरील ड्रॉपडाउनमधून व्यवसायाचा प्रकार बदलल्यास वस्तू जोडण्याच्या रकान्यात त्या व्यवसायानुसार विशेष माहिती (उदा. बॅच नंबर, साईज, सिरीयल नंबर) विचारली जाईल.</p>
+        </div>
+
+        <!-- २. जीएसटी बिलिंग -->
+        <div id="billing" class="section">
+            <h2>नवीन जीएसटी बिल तयार करा</h2>
+            <div class="form-row no-print">
+                <select id="billCustomer">
+                    <option value="रोख ग्राहक (Cash)">रोख ग्राहक (Cash)</option>
+                </select>
+                <select id="billItemSelect"></select>
+                <input type="number" id="billQty" placeholder="नग / प्रमाण (Qty)" value="1" min="1">
+                <button class="btn" onclick="addToBill()">+ बिलात जोडा</button>
+            </div>
+
+            <!-- प्रिंट होणारा बिलाचा भाग -->
+            <div id="printable-bill" style="border: 1px solid #ccc; padding: 15px; border-radius: 6px; margin-top: 15px;">
+                <div style="text-align: center; border-bottom: 1px dashed #999; padding-bottom: 10px;">
+                    <h3 id="printShopName" style="margin: 0;">माझे दुकान</h3>
+                    <small id="printShopType">व्यवसाय प्रकार: सामान्य / किरकोळ</small><br>
+                    <small>GSTIN: 27AABCU9603R1ZM | तारीख: <span id="billDate"></span></small>
+                </div>
+                <p><strong>ग्राहकाचे नाव:</strong> <span id="printCustName">रोख ग्राहक (Cash)</span></p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>वस्तूचे नाव</th>
+                            <th>तपशील</th>
+                            <th>दर (₹)</th>
+                            <th>नग</th>
+                            <th>GST %</th>
+                            <th>एकूण (₹)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billTableBody"></tbody>
+                </table>
+                <div style="text-align: right; margin-top: 15px;">
+                    <p>मूळ रक्कम: ₹ <span id="subTotal">0.00</span></p>
+                    <p>एकूण GST: ₹ <span id="totalGst">0.00</span></p>
+                    <h3>एकूण देय रक्कम: ₹ <span id="grandTotal">0.00</span></h3>
+                </div>
+            </div>
+
+            <div style="margin-top: 15px; display: flex; gap: 10px;" class="no-print">
+                <button class="btn" onclick="saveAndCompleteBill()">💾 बिल सेव्ह करा (जमा नोंदवा)</button>
+                <button class="btn btn-print" onclick="window.print()">🖨️ बिल प्रिंट करा</button>
+            </div>
+        </div>
+
+        <!-- ३. वस्तू व स्टॉक -->
+        <div id="items" class="section">
+            <h2>नवीन वस्तू जोडा (Inventory)</h2>
+            <div class="form-row">
+                <input type="text" id="itemName" placeholder="वस्तूचे नाव (उदा. साखर, शर्ट, पॅरासिटामॉल)">
+                <input type="text" id="itemExtra" placeholder="विशेष तपशील (उदा. साईज / बॅच / सिरीयल)">
+                <input type="number" id="itemPrice" placeholder="विक्री दर (₹)">
+                <select id="itemGst">
+                    <option value="0">GST 0%</option>
+                    <option value="5">GST 5%</option>
+                    <option value="12">GST 12%</option>
+                    <option value="18" selected>GST 18%</option>
+                    <option value="28">GST 28%</option>
+                </select>
+                <input type="number" id="itemStock" placeholder="उपलब्ध स्टॉक">
+                <button class="btn" onclick="addItem()">+ वस्तू जोडा</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>वस्तूचे नाव</th>
+                        <th id="extraColHeader">विशेष तपशील</th>
+                        <th>दर (₹)</th>
+                        <th>GST (%)</th>
+                        <th>शिल्लक स्टॉक</th>
+                    </tr>
+Use code with caution.
+ग्राहक व व्यापारी सूची
+
+
+
+
++ ग्राहक जोडा
+
+नाव	मोबाईल	GSTIN
+
+रोजनिशी आणि दैनंदिन जमा-खर्च (Day Book)
+
+
+जमा (Income)
+खर्च (Expense)
+
+
+
++ नोंद करा
+
+तारीख	प्रकार	तपशील	रक्कम (₹)
+
+// प्राथमिक डेटा (Demo Data)
+let items = [
+{ name: "नमुना वस्तू १", extra: "Standard", price: 500, gst: 18, stock: 50 },
+{ name: "नमुना वस्तू २", extra: "Box Pack", price: 1200, gst: 12, stock: 20 }
+];
+let customers = [
+{ name: "रोख ग्राहक (Cash)", mobile: "-", gst: "-" },
+{ name: "राजेश ट्रेडर्स", mobile: "9876543210", gst: "27AAAAA0000A1Z5" }
+];
+let currentBill = [];
+let daybook = [];
+// तारीख सेट क
